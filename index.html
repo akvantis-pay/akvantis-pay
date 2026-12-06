@@ -11,23 +11,49 @@
   #f { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; border: 0; background: transparent;
        top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
        height: calc(100% - var(--tg-safe-area-inset-top, 0px) - var(--tg-content-safe-area-inset-top, 0px)); }
+  /* Заставка: логотип, крапки, порада (змінюється кожні 4 с) — доки не намалюється стартовий екран */
+  #sp { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #F1F2F6; z-index: 5; transition: opacity .25s; }
+  body.dark #sp { background: #17191C; }
+  #sp svg { width: 84px; height: 84px; display: block; }
+  #sp .nm { margin-top: 12px; font-weight: 800; font-size: 18px; color: #17191C; letter-spacing: .5px; }
+  body.dark #sp .nm { color: #ECEEF1; }
+  .dots { display: flex; gap: 7px; margin: 14px 0 26px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #1A6FB5; opacity: .25; animation: d 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes d { 0%, 100% { opacity: .25; transform: scale(1); } 40% { opacity: 1; transform: scale(1.25); } }
+  .tip { max-width: 340px; background: #fff; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.4; color: #3B4048; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-height: 58px; transition: opacity .3s; }
+  .tip b { display: block; font-size: 12px; color: #1A6FB5; margin-bottom: 3px; }
+  body.dark .tip { background: #23262B; color: #C9CDD3; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #5E636B; font-size: 15px; }
-  .sp { width: 34px; height: 34px; border: 3px solid #d5d8de; border-top-color: #1A6FB5; border-radius: 50%; animation: r .8s linear infinite; margin: 0 auto 12px; }
-  @keyframes r { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
-<div id="msg"><div><div class="sp"></div>AKVANTIS PAY…</div></div>
-<iframe id="f" allow="camera; microphone; clipboard-read; clipboard-write" hidden></iframe>
+<div id="sp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#273E89"/><text x="50" y="55" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="36" fill="#fff" letter-spacing="1">PAY</text><path d="M30.0 62.3 L31.7 62.9 L33.3 63.5 L35.0 64.0 L36.7 64.5 L38.3 64.9 L40.0 65.1 L41.7 65.2 L43.3 65.1 L45.0 64.9 L46.7 64.6 L48.3 64.2 L50.0 63.7 L51.7 63.1 L53.3 62.5 L55.0 62.0 L56.7 61.5 L58.3 61.1 L60.0 60.9 L61.7 60.8 L63.3 60.9 L65.0 61.1 L66.7 61.4 L68.3 61.8 L70.0 62.3 L69.0 68.3 L67.3 67.8 L65.7 67.4 L64.0 67.1 L62.3 66.9 L60.7 66.8 L59.0 66.9 L57.3 67.1 L55.7 67.5 L54.0 68.0 L52.3 68.5 L50.7 69.1 L49.0 69.7 L47.3 70.2 L45.7 70.6 L44.0 70.9 L42.3 71.1 L40.7 71.2 L39.0 71.1 L37.3 70.9 L35.7 70.5 L34.0 70.0 L32.3 69.5 L30.7 68.9 L29.0 68.3Z" fill="#fff"/><path d="M30.0 72.3 L31.7 72.9 L33.3 73.5 L35.0 74.0 L36.7 74.5 L38.3 74.9 L40.0 75.1 L41.7 75.2 L43.3 75.1 L45.0 74.9 L46.7 74.6 L48.3 74.2 L50.0 73.7 L51.7 73.1 L53.3 72.5 L55.0 72.0 L56.7 71.5 L58.3 71.1 L60.0 70.9 L61.7 70.8 L63.3 70.9 L65.0 71.1 L66.7 71.4 L68.3 71.8 L70.0 72.3 L69.0 78.3 L67.3 77.8 L65.7 77.4 L64.0 77.1 L62.3 76.9 L60.7 76.8 L59.0 76.9 L57.3 77.1 L55.7 77.5 L54.0 78.0 L52.3 78.5 L50.7 79.1 L49.0 79.7 L47.3 80.2 L45.7 80.6 L44.0 80.9 L42.3 81.1 L40.7 81.2 L39.0 81.1 L37.3 80.9 L35.7 80.5 L34.0 80.0 L32.3 79.5 L30.7 78.9 L29.0 78.3Z" fill="#fff"/></svg><div class="nm">AKVANTIS PAY</div><div class="dots"><i></i><i></i><i></i></div><div class="tip" id="tip"></div><script>(function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if(m===11||(m===0&&n<=14)){var s=document.querySelector('#sp svg');if(s)s.outerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#273E89"/><text x="50" y="55" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="36" fill="#fff" letter-spacing="1">PAY</text><path d="M30.0 62.3 L31.7 62.9 L33.3 63.5 L35.0 64.0 L36.7 64.5 L38.3 64.9 L40.0 65.1 L41.7 65.2 L43.3 65.1 L45.0 64.9 L46.7 64.6 L48.3 64.2 L50.0 63.7 L51.7 63.1 L53.3 62.5 L55.0 62.0 L56.7 61.5 L58.3 61.1 L60.0 60.9 L61.7 60.8 L63.3 60.9 L65.0 61.1 L66.7 61.4 L68.3 61.8 L70.0 62.3 L69.0 68.3 L67.3 67.8 L65.7 67.4 L64.0 67.1 L62.3 66.9 L60.7 66.8 L59.0 66.9 L57.3 67.1 L55.7 67.5 L54.0 68.0 L52.3 68.5 L50.7 69.1 L49.0 69.7 L47.3 70.2 L45.7 70.6 L44.0 70.9 L42.3 71.1 L40.7 71.2 L39.0 71.1 L37.3 70.9 L35.7 70.5 L34.0 70.0 L32.3 69.5 L30.7 68.9 L29.0 68.3Z" fill="#fff"/><path d="M30.0 72.3 L31.7 72.9 L33.3 73.5 L35.0 74.0 L36.7 74.5 L38.3 74.9 L40.0 75.1 L41.7 75.2 L43.3 75.1 L45.0 74.9 L46.7 74.6 L48.3 74.2 L50.0 73.7 L51.7 73.1 L53.3 72.5 L55.0 72.0 L56.7 71.5 L58.3 71.1 L60.0 70.9 L61.7 70.8 L63.3 70.9 L65.0 71.1 L66.7 71.4 L68.3 71.8 L70.0 72.3 L69.0 78.3 L67.3 77.8 L65.7 77.4 L64.0 77.1 L62.3 76.9 L60.7 76.8 L59.0 76.9 L57.3 77.1 L55.7 77.5 L54.0 78.0 L52.3 78.5 L50.7 79.1 L49.0 79.7 L47.3 80.2 L45.7 80.6 L44.0 80.9 L42.3 81.1 L40.7 81.2 L39.0 81.1 L37.3 80.9 L35.7 80.5 L34.0 80.0 L32.3 79.5 L30.7 78.9 L29.0 78.3Z" fill="#fff"/><g transform="translate(27.5 30.5) rotate(-18) scale(0.85) translate(-29.5 -30.5)"><path d="M17 30 Q24 8 42 14 Q38 22 43 30 Z" fill="#D62B2B"/><path d="M42 14 Q47 13 48 20" stroke="#D62B2B" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="48.5" cy="21" r="3.6" fill="#fff"/><rect x="14" y="27" width="31" height="7" rx="3.5" fill="#fff"/></g></svg>';}})();</script></div>
+<iframe id="f" allow="camera; microphone; clipboard-read; clipboard-write"></iframe>
 <script>
-/* Обгортка застосунку AKVANTIS PAY: відкривається з Telegram (іконка на робочому столі, «Відкрити» в боті).
+/* Обгортка застосунку AKVANTIS PAY: відкривається з Telegram (іконка на робочому столі, «Відкрити» в боті, кнопки бота).
    Усередині — вікна бота (Google Apps Script). Обгортка передає дані входу Telegram і вміє те,
-   що вікнам Google недоступно: повний екран, «Назад», «На головний екран», тема, закриття. */
+   що вікнам Google недоступно: повний екран, «Назад», «На головний екран», тема, вібрація, кнопка Telegram унизу. */
 var EXEC = 'https://script.google.com/macros/s/AKfycbywOlHOY-P5SFN2tpF6ajM8vW_DuZC8KMyZ0P6ufWvca5wurVsW2HfjHJ4xrYB0qIf_/exec';
-var PAGES = ['home', 'form', 'my', 'tpl', 'ok', 'cash', 'kasa', 'move', 'kassy', 'pp', 'marts', 'pd'];
+var PAGES = ['home', 'form', 'my', 'tpl', 'ok', 'cash', 'kasa', 'move', 'kassy', 'pp', 'marts', 'pd', 'post', 'reg'];
+var TIPS = ["Чек можна просто сфотографувати — бот сам заповнить суму, отримувача й зміст.", "Скажіть заявку голосом: «ПММ півтори тисячі, WOG, каса Дніпро» — форма заповниться сама.", "Часті заявки збережіть як шаблон — наступного разу два дотики.", "«📋 Мої заявки» показують, на якому кроці кожна заявка: керівник, схвалення, оплата.", "Отримали готівку — натисніть «✅ Отримав». Так каса сходиться без дзвінків.", "Помилились у заявці? Її можна змінити, доки її не схвалили.", "Під кожною заявкою в боті — одна живе картка: статус оновлюється в ній самій.", "Рахунок або фото чека прикріплюйте одразу — бухгалтерії не доведеться перепитувати.", "У полі «Кому» пишіть повну назву або ПІБ — так платіж знайдуть у 1С.", "Можна додати до 5 файлів: рахунок, накладну, фото товару.", "AI-помічник відповість, що з вашою заявкою: «де моя заявка на ПММ?»", "Повторити заявку — кнопка «Повторити» в «Мої заявки»: усе заповнено за зразком.", "Терміново? Вкажіть строк оплати — касир побачить його першим.", "Ярлик на головному екрані — і застосунок відкривається одним дотиком.", "Кнопка «⤢ У браузері» відкриває вікно на весь екран компʼютера.", "Курси долара й євро — на стартовому екрані, оновлюються щодня.", "Питання чи ідея для СЕО — синя кнопка «?» унизу стартового екрана.", "Заявка у валюті? Оберіть USD чи EUR — крос-курс підставиться сам.", "Подяки партнерам — окремий розділ: видно строки й що прострочено.", "Залишок каси вносьте зранку — тоді «Каса зараз» рахується точно.", "Переміщення між касами підтверджує той, хто отримав, — гроші не губляться.", "Керівник погоджує заявки свого відділу прямо з картки в боті.", "Відхиляючи заявку, напишіть причину — автор одразу виправить.", "Платіжку можна прикріпити фото з телефона — бот сам прив’яже її до заявки.", "Стартовий екран оновлюється сам кожну хвилину.", "Чек з QR-кодом читається найточніше — наведіть камеру на QR.", "Шаблон «ПММ щотижня» економить хвилину щоразу.", "Нова заявка не губиться: якщо вікно закрилось, чернетка збережеться.", "У «Мої заявки» можна відкрити будь-який файл заявки одним дотиком.", "Що більше заповнено одразу — то швидше гроші: заявку не повертають."];
 var W = window.Telegram && Telegram.WebApp;
-var f = document.getElementById('f'), msg = document.getElementById('msg');
-var cur = 'home', HS_ADDED = false;
+var f = document.getElementById('f'), sp = document.getElementById('sp');
+var cur = 'home', HS_ADDED = false, SHOWN = false;
+// Параметри з кнопки бота: ?app=form&u=…&t=…&s=…&id=… → Q.app і решта (QX) передаються вікну.
+var Q = {}, QX = '';
+location.search.slice(1).split('&').filter(Boolean).forEach(function (kv) { var i = kv.indexOf('='), k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)), v = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1)); Q[k] = v; if (k !== 'app' && k !== 'u' && k !== 't' && k !== 's') QX += (QX ? '&' : '') + kv; });
+
+/* Поради на заставці: щоразу інша, порядок пам'ятаємо (localStorage), кожні 4 с — наступна */
+var TI = 0, TT = null;
+function tipShow() {
+  var el = document.getElementById('tip'); if (!el) return;
+  try { TI = (Number(localStorage.getItem('akp_tips')) || 0) % TIPS.length; localStorage.setItem('akp_tips', String(TI + 1)); } catch (e) { TI = Math.floor(Math.random() * TIPS.length); }
+  var put = function () { el.style.opacity = 0; setTimeout(function () { el.innerHTML = '<b>💡 Порада</b>' + TIPS[TI % TIPS.length]; el.style.opacity = 1; }, 250); };
+  el.innerHTML = '<b>💡 Порада</b>' + TIPS[TI];
+  TT = setInterval(function () { TI++; try { localStorage.setItem('akp_tips', String(TI + 1)); } catch (e) {} put(); }, 4000);
+}
+function splashOff() { if (SHOWN) return; SHOWN = true; clearInterval(TT); sp.style.opacity = 0; setTimeout(function () { sp.style.display = 'none'; }, 260); }
 
 function theme() { return W && W.colorScheme === 'dark' ? 'dark' : 'light'; }
 function paint() {
@@ -36,12 +62,26 @@ function paint() {
   try { W.setHeaderColor(bg); W.setBackgroundColor(bg); if (W.setBottomBarColor) W.setBottomBarColor(bg); } catch (e) {}
 }
 function open(app, extra) {
-  cur = PAGES.indexOf(app) >= 0 ? app : 'home';
+  cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
   f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
     '&tgd=' + encodeURIComponent(W.initData) + (extra ? '&' + extra : '');
   try { if (cur === 'home') W.BackButton.hide(); else W.BackButton.show(); } catch (e) {}
+  SRC = null; try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
 }
-function post(m) { try { f.contentWindow.postMessage(Object.assign({ akp: 1 }, m), '*'); } catch (e) {} }
+// Відповідаємо тому вікну, що написало (сторінка Apps Script вкладена глибше за наш iframe).
+var SRC = null;
+function post(m) { try { (SRC || f.contentWindow).postMessage(Object.assign({ akp: 1 }, m), '*'); } catch (e) {} }
+/* Кнопка Telegram унизу (MainButton): сторінка присилає текст/стан своєї головної кнопки, натискання — назад сторінці. */
+var MB_ON = false;
+function mainBtn(m) {
+  var B = W.MainButton;
+  if (!B || !W.isVersionAtLeast || !W.isVersionAtLeast('6.1')) return;
+  if (!MB_ON) { MB_ON = true; B.onClick(function () { post({ mbclick: 1 }); }); }
+  if (!m.on) { B.hideProgress(); B.hide(); return; }
+  B.setParams({ text: String(m.text || 'Готово').slice(0, 64), is_active: !!m.active, is_visible: true });
+  if (m.progress) B.showProgress(false); else B.hideProgress();
+  post({ mbok: 1 });
+}
 
 /* Сам пропонує додати ярлик: на телефоні, якщо його ще немає. «Пізніше» — запитає знову через 7 днів.
    Пам'ять — у хмарі Telegram (CloudStorage), тож на кожному телефоні людини працює однаково. */
@@ -59,34 +99,47 @@ function askHome() {
     }, 1500);
   });
 }
-if (!W || !W.initData) {
-  msg.innerHTML = '<div>Цей застосунок відкривається з Telegram.<br><br><a href="https://t.me/akvantispay_bot" style="color:#1A6FB5;font-weight:600">Відкрити бот AKVANTIS PAY</a></div>';
+if (window.top !== window && Q.app && !(W && W.initData)) {
+  // Посилання відкрилось усередині нашого вікна (перехід між вікнами) — просимо головну обгортку відкрити його.
+  // (Telegram Web теж відкриває застосунок у рамці, але там є дані входу — тоді це не «вкладене» відкриття.)
+  try { window.top.postMessage({ akp: 1, cmd: 'nav', app: Q.app, extra: QX }, '*'); } catch (e) { location.replace(EXEC + location.search); }
+} else if (!W || !W.initData) {
+  // Не з Telegram (браузер): кнопка бота з підписом — одразу у вікно; без підпису — підказка.
+  if (Q.app && Q.u) location.replace(EXEC + location.search);
+  else { sp.style.display = 'none'; var m0 = document.createElement('div'); m0.id = 'msg'; m0.innerHTML = '<div>Цей застосунок відкривається з Telegram.<br><br><a href="https://t.me/akvantispay_bot" style="color:#1A6FB5;font-weight:600">Відкрити бот AKVANTIS PAY</a></div>'; document.body.appendChild(m0); }
 } else {
   W.ready();
   W.expand();
   paint();
-  // Повний екран — на телефоні (Telegram 8.0+). Згорнути — свайп униз або кнопка «⌄ Згорнути».
-  try { if (W.isVersionAtLeast('8.0') && /ios|android/.test(W.platform)) W.requestFullscreen(); } catch (e) {}
+  // Повний екран (Telegram 8.0+): на телефоні й на компʼютері. Вийти — Esc або кнопка Telegram.
+  try { if (W.isVersionAtLeast('8.0')) W.requestFullscreen(); } catch (e) {}
   W.onEvent('themeChanged', function () { paint(); post({ theme: theme() }); });
   W.onEvent('homeScreenAdded', function () { HS_ADDED = true; try { W.CloudStorage.setItem('hs_next', String(Date.now() + 3650 * 86400000)); } catch (e) {} post({ hsok: true }); });
   W.onEvent('homeScreenFailed', function (e) { post({ hsfail: (e && e.error) || 'failed' }); });
   W.BackButton.onClick(function () { open('home'); });
-  f.onload = function () { msg.hidden = true; f.hidden = false; };
-  var start = (W.initDataUnsafe && W.initDataUnsafe.start_param) || 'home';
-  open(start);
+  tipShow();
+  // Заставка — доки стартовий екран не намалюється (він сам скаже «ready»); інші вікна — коли завантажились.
+  f.onload = function () { if (cur !== 'home') splashOff(); else setTimeout(splashOff, 8000); };
+  var start = Q.app || (W.initDataUnsafe && W.initDataUnsafe.start_param) || 'home';
+  open(start, Q.app ? QX : '');
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (!m.akp || !m.cmd) return;
+    if (e.source && e.source !== window) SRC = e.source;
     if (m.cmd === 'nav') open(m.app, m.extra);
     else if (m.cmd === 'close') W.close();
     else if (m.cmd === 'collapse') { try { if (W.isFullscreen) W.exitFullscreen(); else W.close(); } catch (er) { W.close(); } }
     else if (m.cmd === 'addhome') { try { W.addToHomeScreen(); } catch (er) { post({ hsfail: 'error' }); } }
     else if (m.cmd === 'ready') {
+      var first = !SHOWN; splashOff();
       post({ theme: theme() });
+      // Замір: від натискання в Telegram до готового екрана (лише перше відкриття) → «Скорость по действиям»
+      if (first) { try { post({ openMs: Math.round(performance.now()) }); } catch (er) {} }
       // «📲 На головний екран»: показуємо, лише якщо ярлика ще немає і телефон це вміє.
-      // Кнопку показуємо завжди, поки ярлика немає (на iPhone Telegram інколи відповідає «unknown»).
       try { if (W.isVersionAtLeast('8.0')) W.checkHomeScreenStatus(function (s) { if (s === 'added') { HS_ADDED = true; post({ hsok: 'quiet' }); } else { post({ hs: s || 'unknown' }); if (s !== 'unsupported') askHome(); } }); else post({ hs: 'old' }); } catch (er) { post({ hs: 'old' }); }
     }
+    else if (m.cmd === 'mb') mainBtn(m);
+    else if (m.cmd === 'hap') { try { if (m.t === 'n') W.HapticFeedback.notificationOccurred(m.v || 'success'); else W.HapticFeedback.impactOccurred(m.v || 'light'); } catch (er) {} }
     else if (m.cmd === 'qr') { try { W.showScanQrPopup({ text: 'Наведіть на QR-код чека' }, function (t) { post({ qr: t }); return true; }); } catch (er) {} }
   });
 }

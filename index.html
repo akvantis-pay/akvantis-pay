@@ -22,6 +22,7 @@
   .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
   @keyframes d { 0%, 100% { opacity: .25; transform: scale(1); } 40% { opacity: 1; transform: scale(1.25); } }
   .tip { max-width: 340px; background: #fff; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.4; color: #3B4048; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-height: 58px; transition: opacity .3s; }
+  .tip:empty { display: none; }
   .tip b { display: block; font-size: 12px; color: #1A6FB5; margin-bottom: 3px; }
   body.dark .tip { background: #23262B; color: #C9CDD3; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #5E636B; font-size: 15px; }
@@ -102,6 +103,7 @@ function askHome() {
 if (window.top !== window && Q.app && !(W && W.initData)) {
   // Посилання відкрилось усередині нашого вікна (перехід між вікнами) — просимо головну обгортку відкрити його.
   // (Telegram Web теж відкриває застосунок у рамці, але там є дані входу — тоді це не «вкладене» відкриття.)
+  tipShow(); // заставка видна, доки відкривається нове вікно — з порадою, а не порожнім прямокутником
   try { window.top.postMessage({ akp: 1, cmd: 'nav', app: Q.app, extra: QX }, '*'); } catch (e) { location.replace(EXEC + location.search); }
 } else if (!W || !W.initData) {
   // Не з Telegram (браузер): кнопка бота з підписом — одразу у вікно; без підпису — підказка.

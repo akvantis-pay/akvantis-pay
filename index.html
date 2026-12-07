@@ -28,8 +28,13 @@
   .tip b { display: block; font-size: 12px; color: #1A6FB5; margin-bottom: 3px; }
   body.dark .tip { background: #23262B; color: #C9CDD3; }
   /* Компʼютер: свої кнопки «🏠 Головна» і «Згорнути» — працюють, навіть якщо вікно всередині не відкрилось */
-  #bar { position: fixed; top: 8px; right: 96px; z-index: 6; display: none; gap: 6px; }
-  #bar button { border: 0; border-radius: 16px; padding: 6px 12px; font: 600 13px -apple-system, "Segoe UI", Roboto, sans-serif; background: rgba(23,25,28,.72); color: #fff; cursor: pointer; }
+  /* Своя смуга вгорі (не менше 44px або висота кнопок Telegram у повному екрані): кнопки по центру — не налазять ні на вікно, ні на «⋮ ✕» Telegram */
+  #bar { position: fixed; z-index: 6; display: none; gap: 6px; left: 50%; transform: translateX(-50%);
+         top: calc(var(--tg-safe-area-inset-top, 0px) + (max(var(--tg-content-safe-area-inset-top, 0px), 44px) - 30px) / 2); }
+  body.desk #f { top: calc(var(--tg-safe-area-inset-top, 0px) + max(var(--tg-content-safe-area-inset-top, 0px), 44px));
+                 height: calc(100% - var(--tg-safe-area-inset-top, 0px) - max(var(--tg-content-safe-area-inset-top, 0px), 44px)); }
+  @media (max-width: 480px) { #bar { left: 12px; transform: none; } }
+  #bar button { border: 0; border-radius: 15px; height: 30px; padding: 0 12px; font: 600 13px -apple-system, "Segoe UI", Roboto, sans-serif; background: rgba(23,25,28,.72); color: #fff; cursor: pointer; }
   #bar button:hover { background: rgba(23,25,28,.88); }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #5E636B; font-size: 15px; }
 </style>
@@ -87,7 +92,7 @@ function deskBar() {
   bh.onclick = function () { splashOn('🏠 Головний екран'); open('home'); };
   bz.onclick = function () { try { if (fs()) W.exitFullscreen(); else W.requestFullscreen(); } catch (e) {} setTimeout(lbl, 300); };
   try { W.onEvent('fullscreenChanged', lbl); } catch (e) {}
-  lbl(); bar.style.display = 'flex';
+  lbl(); bar.style.display = 'flex'; document.body.classList.add('desk'); // вікно — під смугою з кнопками
 }
 function open(app, extra) {
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';

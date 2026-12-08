@@ -94,7 +94,15 @@ function deskBar() {
   try { W.onEvent('fullscreenChanged', lbl); } catch (e) {}
   lbl(); bar.style.display = 'flex'; document.body.classList.add('desk'); // вікно — під смугою з кнопками
 }
+var GUARD = false; // у вікні ще записується заявка (з файлами) — перехід перепитуємо
 function open(app, extra) {
+  if (GUARD && !open.ok) {
+    splashOff(); // заставку, яку вже показали на натискання, ховаємо — поки людина не відповість
+    var go = function () { open.ok = true; try { open(app, extra); } finally { open.ok = false; } };
+    try { W.showConfirm('Заявка ще записується. Якщо вийти зараз, вона може не дійти. Все одно вийти?', function (yes) { if (yes) go(); }); } catch (e) { go(); }
+    return;
+  }
+  GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
   f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
     '&tgd=' + encodeURIComponent(W.initData) + (extra ? '&' + extra : '');
@@ -164,6 +172,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
     if (e.source && e.source !== window) SRC = e.source;
     if (m.cmd === 'nav') { splashOn(m.title || ''); open(m.app, m.extra); }
     else if (m.cmd === 'close') W.close();
+    else if (m.cmd === 'guard') { GUARD = !!m.on; try { if (m.on) W.enableClosingConfirmation(); else W.disableClosingConfirmation(); } catch (er) {} } // заявка ще записується — Telegram перепитає «Закрити?»
     else if (m.cmd === 'collapse') { try { if (W.isFullscreen) W.exitFullscreen(); else W.close(); } catch (er) { W.close(); } }
     else if (m.cmd === 'addhome') { try { W.addToHomeScreen(); } catch (er) { post({ hsfail: 'error' }); } }
     else if (m.cmd === 'ready') {

@@ -56,6 +56,10 @@ var cur = 'home', HS_ADDED = false, SHOWN = false;
 // Параметри з кнопки бота: ?app=form&u=…&t=…&s=…&id=… → Q.app і решта (QX) передаються вікну.
 var Q = {}, QX = '';
 location.search.slice(1).split('&').filter(Boolean).forEach(function (kv) { var i = kv.indexOf('='), k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)), v = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1)); Q[k] = v; if (k !== 'app' && k !== 'u' && k !== 't' && k !== 's') QX += (QX ? '&' : '') + kv; });
+// Буває, що Telegram відкриває кнопку з повідомлення без даних входу (initData порожній) — тоді раніше сторінка Google
+// відкривалась напряму, а не в рамці, і Google показував «Не удалось открыть файл». Тепер — у рамці, з підписом із кнопки бота.
+var IN_TG = !!(W && ((W.platform && W.platform !== 'unknown') || window.TelegramWebviewProxy));
+var SIGQ = Q.u ? '&u=' + encodeURIComponent(Q.u) + '&t=' + encodeURIComponent(Q.t || '') + '&s=' + encodeURIComponent(Q.s || '') : '';
 
 /* Поради на заставці: щоразу інша, порядок пам'ятаємо (localStorage), кожні 4 с — наступна */
 var TI = 0, TT = null;
@@ -105,7 +109,7 @@ function open(app, extra) {
   GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
   f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
-    '&tgd=' + encodeURIComponent(W.initData) + (extra ? '&' + extra : '');
+    (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
   try { if (cur === 'home') W.BackButton.hide(); else W.BackButton.show(); } catch (e) {}
   try { document.getElementById('bh').style.display = cur === 'home' ? 'none' : ''; } catch (e) {}
   SRC = null; try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
@@ -146,7 +150,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   // (Telegram Web теж відкриває застосунок у рамці, але там є дані входу — тоді це не «вкладене» відкриття.)
   tipShow(); // заставка видна, доки відкривається нове вікно — з порадою, а не порожнім прямокутником
   try { window.top.postMessage({ akp: 1, cmd: 'nav', app: Q.app, extra: QX }, '*'); } catch (e) { location.replace(EXEC + location.search); }
-} else if (!W || !W.initData) {
+} else if (!W || (!W.initData && !(IN_TG && Q.u))) {
   // Не з Telegram (браузер): кнопка бота з підписом — одразу у вікно; без підпису — підказка.
   if (Q.app && Q.u) location.replace(EXEC + location.search);
   else { sp.style.display = 'none'; var m0 = document.createElement('div'); m0.id = 'msg'; m0.innerHTML = '<div>Цей застосунок відкривається з Telegram.<br><br><a href="https://t.me/akvantispay_bot" style="color:#1A6FB5;font-weight:600">Відкрити бот AKVANTIS PAY</a></div>'; document.body.appendChild(m0); }

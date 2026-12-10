@@ -61,17 +61,6 @@ location.search.slice(1).split('&').filter(Boolean).forEach(function (kv) { var 
 var IN_TG = !!(W && ((W.platform && W.platform !== 'unknown') || window.TelegramWebviewProxy));
 var SIGQ = Q.u ? '&u=' + encodeURIComponent(Q.u) + '&t=' + encodeURIComponent(Q.t || '') + '&s=' + encodeURIComponent(Q.s || '') : '';
 
-/* Тимчасово: службовий рядок на заставці (версія обгортки й як Telegram відкрив вікно) — щоб по відео бачити причину помилок. */
-var VER = '09.12-6';
-function diag(br) {
-  try {
-    var d = document.getElementById('dg');
-    if (!d) { d = document.createElement('div'); d.id = 'dg'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));text-align:center;font:11px/1.3 -apple-system,Arial,sans-serif;color:#8a94a6;z-index:99'; sp.appendChild(d); }
-    d.textContent = 'v' + VER + ' · ' + (W ? (W.platform || '?') + ' ' + (W.version || '') : 'noTG') + ' · id ' + (W && W.initData ? W.initData.length : 0) +
-      (window.TelegramWebviewProxy ? ' · P' : '') + ' · ' + br + ' · ' + (Q.app || '-') + (Q.u ? ' · sig' : '');
-  } catch (e) {}
-}
-
 /* Поради на заставці: щоразу інша, порядок пам'ятаємо (localStorage), кожні 4 с — наступна */
 var TI = 0, TT = null;
 function tipShow() {
@@ -161,11 +150,9 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   // Посилання відкрилось усередині нашого вікна (перехід між вікнами) — просимо головну обгортку відкрити його.
   // (Telegram Web теж відкриває застосунок у рамці, але там є дані входу — тоді це не «вкладене» відкриття.)
   tipShow(); // заставка видна, доки відкривається нове вікно — з порадою, а не порожнім прямокутником
-  diag('nested');
   try { window.top.postMessage({ akp: 1, cmd: 'nav', app: Q.app, extra: QX }, '*'); } catch (e) { location.replace(EXEC + location.search); }
 } else if (!W || (!W.initData && !(IN_TG && Q.u))) {
   // Не з Telegram (браузер): кнопка бота з підписом — одразу у вікно; без підпису — підказка.
-  diag('top');
   if (Q.app && Q.u) location.replace(EXEC + location.search);
   else { sp.style.display = 'none'; var m0 = document.createElement('div'); m0.id = 'msg'; m0.innerHTML = '<div>Цей застосунок відкривається з Telegram.<br><br><a href="https://t.me/akvantispay_bot" style="color:#1A6FB5;font-weight:600">Відкрити бот AKVANTIS PAY</a></div>'; document.body.appendChild(m0); }
 } else {
@@ -181,10 +168,10 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   deskBar();
   tipShow();
   // Заставка — доки стартовий екран не намалюється (він сам скаже «ready»); інші вікна — коли завантажились.
-  f.onload = function () { if (cur !== 'home') splashOff(); else setTimeout(splashOff, 8000); };
+  var FRAME_MS = 0; // перша сторінка від Google завантажилась (для заміру Головної)
+  f.onload = function () { if (!FRAME_MS && cur === 'home') FRAME_MS = Math.round(performance.now()); if (cur !== 'home') splashOff(); else setTimeout(splashOff, 8000); };
   var start = Q.app || (W.initDataUnsafe && W.initDataUnsafe.start_param) || 'home';
   open(start, Q.app ? QX : '');
-  diag((W.initData ? 'frame' : 'frame-sig') + ' · url ' + String(f.src || '').length);
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (!m.akp || !m.cmd) return;
@@ -198,7 +185,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
       var first = !SHOWN; splashOff();
       post({ theme: theme() });
       // Замір: від натискання в Telegram до готового екрана (лише перше відкриття) → «Скорость по действиям»
-      if (first) { try { post({ openMs: Math.round(performance.now()) }); } catch (er) {} }
+      if (first) { try { post({ openMs: Math.round(performance.now()), frameMs: FRAME_MS }); } catch (er) {} }
       // «📲 На головний екран»: показуємо, лише якщо ярлика ще немає і телефон це вміє.
       try { if (W.isVersionAtLeast('8.0')) W.checkHomeScreenStatus(function (s) { if (s === 'added') { HS_ADDED = true; post({ hsok: 'quiet' }); } else { post({ hs: s || 'unknown' }); if (s !== 'unsupported') askHome(); } }); else post({ hs: 'old' }); } catch (er) { post({ hs: 'old' }); }
     }

@@ -110,6 +110,10 @@ function open(app, extra) {
   GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   if (extra) extra = String(extra).replace(/(^|&)vc=/, '$1draft=');
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
+  // 13.12: кожне вікно — у новій рамці. iPhone ще 1–2 с показує старий вміст рамки, навіть коли нова сторінка вже «готова»,
+  // тож стара рамка прибирається одразу (під заставкою), і попереднє вікно вже не може блимнути.
+  var nf = document.createElement('iframe'); nf.id = 'f'; nf.setAttribute('allow', f.getAttribute('allow') || ''); nf.onload = f.onload;
+  f.parentNode.replaceChild(nf, f); f = nf;
   f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
     (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
   // 13.12: «Назад» ховаємо лише коли Головна вже на екрані (у splashOff) — інакше Telegram одразу показує «Закрити»,
@@ -174,7 +178,8 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   var FRAME_MS = 0; // перша сторінка від Google завантажилась (для заміру Головної)
   // 13.12: заставку ховає саме вікно («ready», коли намалювалось). «load» оболонки Google приходить раніше —
   // тоді на секунди видно попередній екран (Головну), тож тут лише запобіжник.
-  f.onload = function () { if (!FRAME_MS && cur === 'home') FRAME_MS = Math.round(performance.now()); clearTimeout(f.lt); f.lt = setTimeout(splashOff, cur === 'home' ? 8000 : 6000); };
+  var LT = null;
+  f.onload = function () { if (!FRAME_MS && cur === 'home') FRAME_MS = Math.round(performance.now()); clearTimeout(LT); LT = setTimeout(splashOff, cur === 'home' ? 8000 : 6000); };
   var start = Q.app || (W.initDataUnsafe && W.initDataUnsafe.start_param) || 'home';
   open(start, Q.app ? QX : '');
   window.addEventListener('message', function (e) {

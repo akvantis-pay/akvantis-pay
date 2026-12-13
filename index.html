@@ -136,7 +136,7 @@ function preOf(win) { // яке підготовлене вікно надісл
   for (var k in PRE) { var w = win; for (var i = 0; i < 4 && w; i++) { if (w === PRE[k].el.contentWindow) return k; if (w === w.parent) break; w = w.parent; } }
   return '';
 }
-var PRE_TIMER = null;
+var PRE_TIMER = null, ADOPT = '';
 var GUARD = false; // у вікні ще записується заявка (з файлами) — перехід перепитуємо
 function open(app, extra) {
   if (GUARD && !open.ok) {
@@ -148,7 +148,17 @@ function open(app, extra) {
   GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   if (extra) extra = String(extra).replace(/(^|&)vc=/, '$1draft=');
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
+  ADOPT = '';
   var pr = !extra && PRE[cur];
+  if (pr && !pr.ready && Date.now() - pr.at < 30000) { // ще вантажиться — беремо його (не починаємо з нуля), чекаємо його «готово» під заставкою
+    delete PRE[cur]; ADOPT = cur;
+    pr.el.className = ''; pr.el.id = 'f'; pr.el.removeAttribute('aria-hidden'); pr.el.onload = f.onload;
+    f.parentNode.removeChild(f); f = pr.el; LAST = [cur, extra]; slowArm();
+    try { W.BackButton.show(); } catch (e) {}
+    try { document.getElementById('bh').style.display = ''; } catch (e) {}
+    SRC = null; try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
+    return;
+  }
   if (pr && pr.ready && Date.now() - pr.at < PRE_TTL) { // ⚡ вікно вже готове — показуємо одразу
     delete PRE[cur];
     pr.el.className = ''; pr.el.id = 'f'; pr.el.removeAttribute('aria-hidden'); pr.el.onload = f.onload;
@@ -232,13 +242,15 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   document.getElementById('slowr').onclick = function () { var t = document.getElementById('op').textContent.replace(/^Відкриваю\s*/, '').replace(/…$/, ''); splashOn(t); open(LAST[0], LAST[1]); };
   var start = Q.app || (W.initDataUnsafe && W.initDataUnsafe.start_param) || 'home';
   open(start, Q.app ? QX : '');
+  // 13.12: вікна наперед — одразу, паралельно з Головною (список ролі запам'ятали з минулого разу), щоб встигли до першого дотику
+  if (start === 'home') { try { var pa = JSON.parse(localStorage.getItem('akp_pre') || '[]'); if (pa && pa.length) setTimeout(function () { preLoad(pa); }, 300); } catch (er) {} }
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (!m.akp || !m.cmd) return;
     var pk = e.source && e.source !== window ? preOf(e.source) : '';
     if (pk) { if (m.cmd === 'ready' && m.app === pk) { PRE[pk].ready = true; PRE[pk].win = e.source; } return; } // з підготовленого вікна — лише «готово»
     if (e.source && e.source !== window) SRC = e.source;
-    if (m.cmd === 'pre') { if (cur === 'home') { clearTimeout(PRE_TIMER); var ap = m.apps; PRE_TIMER = setTimeout(function () { if (cur === 'home') preLoad(ap); }, 2000); } return; }
+    if (m.cmd === 'pre') { try { localStorage.setItem('akp_pre', JSON.stringify(m.apps || [])); } catch (er) {} if (cur === 'home') { clearTimeout(PRE_TIMER); var ap = m.apps; PRE_TIMER = setTimeout(function () { if (cur === 'home') preLoad(ap); }, 300); } return; }
     if (m.cmd === 'nav') { splashOn(m.title || ''); open(m.app, m.extra); }
     else if (m.cmd === 'close') W.close();
     else if (m.cmd === 'guard') { GUARD = !!m.on; try { if (m.on) W.enableClosingConfirmation(); else W.disableClosingConfirmation(); } catch (er) {} } // заявка ще записується — Telegram перепитає «Закрити?»
@@ -246,7 +258,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
     else if (m.cmd === 'addhome') { try { W.addToHomeScreen(); } catch (er) { post({ hsfail: 'error' }); } }
     // 13.12: «готово» приймаємо лише від того вікна, яке зараз відкриваємо (запізнілий сигнал попереднього — ігноруємо)
     else if (m.cmd === 'ready' && m.app !== cur) { /* не те вікно */ }
-    else if (m.cmd === 'ready' && m.app !== 'home') splashOff();
+    else if (m.cmd === 'ready' && m.app !== 'home') { if (ADOPT === m.app) { ADOPT = ''; try { e.source.postMessage({ akp: 1, shown: 1, theme: theme() }, '*'); } catch (er) {} } splashOff(); }
     else if (m.cmd === 'ready') {
       var first = !SHOWN; splashOff();
       post({ theme: theme() });

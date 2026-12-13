@@ -8,6 +8,8 @@
 <style>
   html, body { margin: 0; height: 100%; background: #F1F2F6; overflow: hidden; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
   body.dark { background: #17191C; }
+  /* 13.12: вікна, підготовлені наперед, — невидимі під поточним */
+  iframe.pre { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
   #f { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; border: 0; background: transparent;
        top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
        height: calc(100% - var(--tg-safe-area-inset-top, 0px) - var(--tg-content-safe-area-inset-top, 0px)); }
@@ -112,6 +114,29 @@ function slowArm() {
   slowHide();
   SLOW = setTimeout(function () { if (SHOWN) return; var e = document.getElementById('slow'); if (e) e.style.display = 'block'; }, 12000);
 }
+/* 13.12: два найчастіші вікна ролі готуються наперед (невидимо), поки людина на Головній. Натиснула — вікно вже готове,
+   показується одразу, без 5–6 с очікування. Список вікон присилає Головна (cmd 'pre'). Готове вікно живе до 10 хв. */
+var PRE = {}, PRE_TTL = 600000;
+function frameUrl(app, extra) {
+  return EXEC + '?app=' + app + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
+    (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
+}
+function preDrop(app) { var p = PRE[app]; if (p) { delete PRE[app]; try { p.el.remove(); } catch (e) {} } }
+function preLoad(apps) {
+  (apps || []).slice(0, 2).forEach(function (app) {
+    if (!/^[a-z]{2,12}$/.test(app) || app === cur) return;
+    var p = PRE[app]; if (p && Date.now() - p.at < PRE_TTL) return; // уже є свіже
+    preDrop(app);
+    var el = document.createElement('iframe'); el.className = 'pre'; el.setAttribute('allow', f.getAttribute('allow') || ''); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1;
+    PRE[app] = { el: el, at: Date.now(), ready: false, win: null };
+    document.body.appendChild(el); el.src = frameUrl(app, 'akpre=1');
+  });
+}
+function preOf(win) { // яке підготовлене вікно надіслало повідомлення (сторінка Google вкладена в нашу рамку на 1–2 рівні)
+  for (var k in PRE) { var w = win; for (var i = 0; i < 4 && w; i++) { if (w === PRE[k].el.contentWindow) return k; if (w === w.parent) break; w = w.parent; } }
+  return '';
+}
+var PRE_TIMER = null;
 var GUARD = false; // у вікні ще записується заявка (з файлами) — перехід перепитуємо
 function open(app, extra) {
   if (GUARD && !open.ok) {
@@ -123,12 +148,24 @@ function open(app, extra) {
   GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   if (extra) extra = String(extra).replace(/(^|&)vc=/, '$1draft=');
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
+  var pr = !extra && PRE[cur];
+  if (pr && pr.ready && Date.now() - pr.at < PRE_TTL) { // ⚡ вікно вже готове — показуємо одразу
+    delete PRE[cur];
+    pr.el.className = ''; pr.el.id = 'f'; pr.el.removeAttribute('aria-hidden'); pr.el.onload = f.onload;
+    f.parentNode.removeChild(f); f = pr.el; LAST = [cur, extra]; SRC = pr.win;
+    try { (pr.win || f.contentWindow).postMessage({ akp: 1, shown: 1, theme: theme() }, '*'); } catch (e) {}
+    setTimeout(splashOff, 120);
+    try { W.BackButton.show(); } catch (e) {}
+    try { document.getElementById('bh').style.display = ''; } catch (e) {}
+    try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
+    return;
+  }
+  if (pr) preDrop(cur); // ще не готове — відкриваємо звичайно (щоб не чекати двічі)
   // 13.12: кожне вікно — у новій рамці. iPhone ще 1–2 с показує старий вміст рамки, навіть коли нова сторінка вже «готова»,
   // тож стара рамка прибирається одразу (під заставкою), і попереднє вікно вже не може блимнути.
   var nf = document.createElement('iframe'); nf.id = 'f'; nf.setAttribute('allow', f.getAttribute('allow') || ''); nf.onload = f.onload;
   f.parentNode.replaceChild(nf, f); f = nf; LAST = [cur, extra]; slowArm();
-  f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
-    (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
+  f.src = frameUrl(cur, extra);
   // 13.12: «Назад» ховаємо лише коли Головна вже на екрані (у splashOff) — інакше Telegram одразу показує «Закрити»,
   // а на екрані ще старе вікно, і другим дотиком люди закривали застосунок.
   try { if (cur !== 'home') W.BackButton.show(); else if (SHOWN) W.BackButton.hide(); } catch (e) {}
@@ -198,7 +235,10 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (!m.akp || !m.cmd) return;
+    var pk = e.source && e.source !== window ? preOf(e.source) : '';
+    if (pk) { if (m.cmd === 'ready' && m.app === pk) { PRE[pk].ready = true; PRE[pk].win = e.source; } return; } // з підготовленого вікна — лише «готово»
     if (e.source && e.source !== window) SRC = e.source;
+    if (m.cmd === 'pre') { if (cur === 'home') { clearTimeout(PRE_TIMER); var ap = m.apps; PRE_TIMER = setTimeout(function () { if (cur === 'home') preLoad(ap); }, 2000); } return; }
     if (m.cmd === 'nav') { splashOn(m.title || ''); open(m.app, m.extra); }
     else if (m.cmd === 'close') W.close();
     else if (m.cmd === 'guard') { GUARD = !!m.on; try { if (m.on) W.enableClosingConfirmation(); else W.disableClosingConfirmation(); } catch (er) {} } // заявка ще записується — Telegram перепитає «Закрити?»

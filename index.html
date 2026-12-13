@@ -186,7 +186,9 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
     else if (m.cmd === 'guard') { GUARD = !!m.on; try { if (m.on) W.enableClosingConfirmation(); else W.disableClosingConfirmation(); } catch (er) {} } // заявка ще записується — Telegram перепитає «Закрити?»
     else if (m.cmd === 'collapse') { try { if (W.isFullscreen) W.exitFullscreen(); else W.close(); } catch (er) { W.close(); } }
     else if (m.cmd === 'addhome') { try { W.addToHomeScreen(); } catch (er) { post({ hsfail: 'error' }); } }
-    else if (m.cmd === 'ready' && m.app !== 'home') { if (cur !== 'home') splashOff(); } // інше вікно намалювалось (Головна скаже сама — з заміром)
+    // 13.12: «готово» приймаємо лише від того вікна, яке зараз відкриваємо (запізнілий сигнал попереднього — ігноруємо)
+    else if (m.cmd === 'ready' && m.app !== cur) { /* не те вікно */ }
+    else if (m.cmd === 'ready' && m.app !== 'home') splashOff();
     else if (m.cmd === 'ready') {
       var first = !SHOWN; splashOff();
       post({ theme: theme() });

@@ -70,7 +70,7 @@ function tipShow() {
   el.innerHTML = '<b>💡 Порада</b>' + TIPS[TI];
   TT = setInterval(function () { TI++; try { localStorage.setItem('akp_tips', String(TI + 1)); } catch (e) {} put(); }, 7000); // 13.12: 7 с — крупний текст встигають дочитати
 }
-function splashOff() { if (SHOWN) return; SHOWN = true; clearInterval(TT); clearTimeout(ST); sp.style.opacity = 0; setTimeout(function () { if (SHOWN) sp.style.display = 'none'; }, 260); }
+function splashOff() { if (SHOWN) return; SHOWN = true; backSync(); clearInterval(TT); clearTimeout(ST); sp.style.opacity = 0; setTimeout(function () { if (SHOWN) sp.style.display = 'none'; }, 260); }
 /* Перехід між вікнами: заставка «Відкриваю …» одразу після дотику, доки нове вікно вантажиться (Google — 1–3 с). */
 var ST = null;
 function splashOn(title) {
@@ -98,6 +98,7 @@ function deskBar() {
   try { W.onEvent('fullscreenChanged', lbl); } catch (e) {}
   lbl(); bar.style.display = 'flex'; document.body.classList.add('desk'); // вікно — під смугою з кнопками
 }
+function backSync() { try { if (W && W.BackButton) { if (cur === 'home') W.BackButton.hide(); else W.BackButton.show(); } } catch (e) {} }
 var GUARD = false; // у вікні ще записується заявка (з файлами) — перехід перепитуємо
 function open(app, extra) {
   if (GUARD && !open.ok) {
@@ -111,7 +112,9 @@ function open(app, extra) {
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
   f.src = EXEC + '?app=' + cur + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
     (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
-  try { if (cur === 'home') W.BackButton.hide(); else W.BackButton.show(); } catch (e) {}
+  // 13.12: «Назад» ховаємо лише коли Головна вже на екрані (у splashOff) — інакше Telegram одразу показує «Закрити»,
+  // а на екрані ще старе вікно, і другим дотиком люди закривали застосунок.
+  try { if (cur !== 'home') W.BackButton.show(); else if (SHOWN) W.BackButton.hide(); } catch (e) {}
   try { document.getElementById('bh').style.display = cur === 'home' ? 'none' : ''; } catch (e) {}
   SRC = null; try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
 }
@@ -164,7 +167,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   W.onEvent('themeChanged', function () { paint(); post({ theme: theme() }); });
   W.onEvent('homeScreenAdded', function () { HS_ADDED = true; try { W.CloudStorage.setItem('hs_next', String(Date.now() + 3650 * 86400000)); } catch (e) {} post({ hsok: true }); });
   W.onEvent('homeScreenFailed', function (e) { post({ hsfail: (e && e.error) || 'failed' }); });
-  W.BackButton.onClick(function () { open('home'); });
+  W.BackButton.onClick(function () { if (cur === 'home' && !SHOWN) return; splashOn('🏠 Головний екран'); open('home'); }); // одразу заставка; повторний дотик, поки вантажиться, — без перезапуску
   deskBar();
   tipShow();
   // Заставка — доки стартовий екран не намалюється (він сам скаже «ready»); інші вікна — коли завантажились.

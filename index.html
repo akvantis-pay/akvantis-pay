@@ -141,6 +141,18 @@ function preOf(win) { // яке підготовлене вікно надісл
   return '';
 }
 var PRE_TIMER = null, ADOPT = '';
+/* 17.12 (звіт: Головна ~20 с): Головну не перезавантажуємо — коли йдемо в інше вікно, її рамка лишається схованою;
+   «Назад» показує її одразу, і вона лише підтягує свіжі цифри. Живе 30 хв. */
+var HOMEK = null, HOMEK_TTL = 1800000;
+function inFrame(win, el) { var w = win; for (var i = 0; i < 4 && w; i++) { if (w === el.contentWindow) return true; if (w === w.parent) break; w = w.parent; } return false; }
+function homeKeep() { // поточна рамка — Головна: ховаємо, не видаляємо
+  if (HOMEK) { try { HOMEK.el.remove(); } catch (e) {} HOMEK = null; }
+  var win = SRC, onl = f.onload; f.className = 'pre'; f.removeAttribute('id'); f.setAttribute('aria-hidden', 'true'); f.onload = null;
+  HOMEK = { el: f, at: Date.now(), win: win, onl: onl };
+  try { (win || f.contentWindow).postMessage({ akp: 1, bg: 1 }, '*'); } catch (e) {}
+  var nf = document.createElement('iframe'); nf.id = 'f'; nf.setAttribute('allow', HOMEK.el.getAttribute('allow') || ''); nf.onload = onl;
+  document.body.insertBefore(nf, HOMEK.el); f = nf;
+}
 var GUARD = false; // у вікні ще записується заявка (з файлами) — перехід перепитуємо
 function open(app, extra) {
   if (GUARD && !open.ok) {
@@ -151,6 +163,20 @@ function open(app, extra) {
   }
   GUARD = false; try { W.disableClosingConfirmation(); } catch (e) {}
   if (extra) extra = String(extra).replace(/(^|&)vc=/, '$1draft=');
+  var was = cur, nextApp = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
+  if (nextApp === 'home' && !extra && HOMEK && Date.now() - HOMEK.at < HOMEK_TTL && was !== 'home') { // ⚡ Головна вже є — показуємо одразу
+    var k = HOMEK; HOMEK = null; cur = 'home'; ADOPT = '';
+    var onl = f.onload; f.parentNode.removeChild(f);
+    k.el.className = ''; k.el.id = 'f'; k.el.removeAttribute('aria-hidden'); k.el.onload = onl; f = k.el; LAST = ['home', '']; SRC = k.win;
+    try { (k.win || f.contentWindow).postMessage({ akp: 1, shown: 1, bg: 0, theme: theme() }, '*'); } catch (e) {}
+    setTimeout(splashOff, 120);
+    try { W.BackButton.hide(); } catch (e) {}
+    try { document.getElementById('bh').style.display = 'none'; } catch (e) {}
+    try { W.MainButton.hideProgress(); W.MainButton.hide(); } catch (e) {}
+    return;
+  }
+  if (HOMEK && Date.now() - HOMEK.at >= HOMEK_TTL) { try { HOMEK.el.remove(); } catch (e) {} HOMEK = null; }
+  if (was === 'home' && nextApp !== 'home' && f.src) homeKeep();
   cur = PAGES.indexOf(app) >= 0 || /^[a-z]{2,12}$/.test(app || '') ? app : 'home';
   ADOPT = '';
   var pr = !extra && PRE[cur];
@@ -251,6 +277,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (!m.akp || !m.cmd) return;
+    if (HOMEK && e.source && inFrame(e.source, HOMEK.el)) return; // схована Головна — не заважає відкритому вікну
     var pk = e.source && e.source !== window ? preOf(e.source) : '';
     if (pk) { if (m.cmd === 'ready' && m.app === pk) { PRE[pk].ready = true; PRE[pk].win = e.source; } return; } // з підготовленого вікна — лише «готово»
     if (e.source && e.source !== window) SRC = e.source;

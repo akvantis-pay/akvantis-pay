@@ -1,0 +1,35 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>AKVANTIS PAY</title>
+<style>html,body{margin:0;background:transparent}</style>
+</head><body>
+<script>
+/* 22.12: Головна з GitHub. Ця сторінка бере HTML Головної у Google як JSON (?fmt=json — без «пісочниці» Google,
+   яка забирала ~11,7 с) і малює його тут. Дії сторінки (google.script.run) ідуть запитом POST ?akrpc=1.
+   Помилка або 15 с без відповіді — відкриваємо звичайну сторінку Google, як було раніше. */
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbywOlHOY-P5SFN2tpF6ajM8vW_DuZC8KMyZ0P6ufWvca5wurVsW2HfjHJ4xrYB0qIf_/exec';
+  var VER = 1;
+  var q = location.search.replace(/^\?/, '');
+  var done = false;
+  function fallback() { if (done) return; done = true; location.replace(EXEC + '?' + q); }
+  var timer = setTimeout(fallback, 15000);
+  var SHIM = '<script>(function(){var EXEC=' + JSON.stringify(EXEC) + ';' +
+    'function rpc(fn,args){return fetch(EXEC+"?akrpc=1",{method:"POST",body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json();}).then(function(j){if(j&&j.err)throw new Error(j.err);return j?j.r:null;});}' +
+    'function run(s,f){return new Proxy({},{get:function(_,k){' +
+    'if(k==="withSuccessHandler")return function(h){return run(h,f);};' +
+    'if(k==="withFailureHandler")return function(h){return run(s,h);};' +
+    'if(k==="withUserObject")return function(){return run(s,f);};' +
+    'return function(){var a=Array.prototype.slice.call(arguments);rpc(String(k),a).then(function(r){if(s)s(r);},function(e){if(f)f(e);else console.error(e);});};}});}' +
+    'window.google={script:{run:run(null,null),host:{close:function(){}}}};window.AKP_GH=1;})();<\/script>';
+  fetch(EXEC + '?' + q + '&fmt=json').then(function (r) { return r.json(); }).then(function (j) {
+    if (done) return;
+    var h = j && j.html;
+    if (!h || (j.v && j.v > VER + 5)) throw new Error('no html');
+    clearTimeout(timer); done = true;
+    h = h.indexOf('<head>') >= 0 ? h.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">' + SHIM) : SHIM + h;
+    document.open(); document.write(h); document.close();
+  }).catch(fallback);
+})();
+</script>
+</body></html>

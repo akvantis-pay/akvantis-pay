@@ -125,6 +125,10 @@ function frameUrl(app, extra) {
   return EXEC + '?app=' + app + '&tg=1&theme=' + theme() + '&plat=' + encodeURIComponent(W.platform || '') + (HS_ADDED ? '&hsa=1' : '') +
     (W.initData ? '&tgd=' + encodeURIComponent(W.initData) : SIGQ) + (extra ? '&' + extra : '');
 }
+/* 22.12: Головна — зі сторінки h.html тут же, на GitHub (бере HTML у Google як дані; було 15,7 с, з них 11,7 с — «пісочниця» Google).
+   Вимикач: localStorage akp_gh = '0'. */
+var GH_HOME = (function () { try { return localStorage.getItem('akp_gh') !== '0'; } catch (e) { return true; } })();
+function homeUrl(extra) { var u = frameUrl('home', extra); return GH_HOME ? 'h.html' + u.slice(u.indexOf('?')) : u; }
 function preDrop(app) { var p = PRE[app]; if (p) { delete PRE[app]; try { p.el.remove(); } catch (e) {} } }
 function preLoad(apps) {
   (apps || []).slice(0, 2).forEach(function (app) {
@@ -205,7 +209,7 @@ function open(app, extra) {
   // тож стара рамка прибирається одразу (під заставкою), і попереднє вікно вже не може блимнути.
   var nf = document.createElement('iframe'); nf.id = 'f'; nf.setAttribute('allow', f.getAttribute('allow') || ''); nf.onload = f.onload;
   f.parentNode.replaceChild(nf, f); f = nf; LAST = [cur, extra]; slowArm();
-  f.src = frameUrl(cur, extra);
+  f.src = cur === 'home' ? homeUrl(extra) : frameUrl(cur, extra);
   // 13.12: «Назад» ховаємо лише коли Головна вже на екрані (у splashOff) — інакше Telegram одразу показує «Закрити»,
   // а на екрані ще старе вікно, і другим дотиком люди закривали застосунок.
   try { if (cur !== 'home') W.BackButton.show(); else if (SHOWN) W.BackButton.hide(); } catch (e) {}

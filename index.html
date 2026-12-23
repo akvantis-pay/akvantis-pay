@@ -300,7 +300,7 @@ if (window.top !== window && Q.app && !(W && W.initData)) {
       // Замір: від натискання в Telegram до готового екрана (лише перше відкриття) → «Скорость по действиям»
       if (first) { try { var hd = hidNow(); post({ openMs: Math.round(performance.now()) - hd, frameMs: FRAME_MS ? FRAME_MS - HID_PRE : 0, wrapMs: WRAP_MS, hidMs: hd }); } catch (er) {} }
       // «📲 На головний екран»: показуємо, лише якщо ярлика ще немає і телефон це вміє.
-      try { if (W.isVersionAtLeast('8.0')) W.checkHomeScreenStatus(function (s) { if (s === 'added') { HS_ADDED = true; post({ hsok: 'quiet' }); } else { post({ hs: s || 'unknown' }); if (s !== 'unsupported') askHome(); } }); else post({ hs: 'old' }); } catch (er) { post({ hs: 'old' }); }
+      if (first) try { if (W.isVersionAtLeast('8.0')) W.checkHomeScreenStatus(function (s) { if (s === 'added') { HS_ADDED = true; post({ hsok: 'quiet' }); } else { post({ hs: s || 'unknown' }); if (s !== 'unsupported') askHome(); } }); else post({ hs: 'old' }); } catch (er) { post({ hs: 'old' }); }
     }
     else if (m.cmd === 'mb') mainBtn(m);
     else if (m.cmd === 'hap') { try { if (m.t === 'n') W.HapticFeedback.notificationOccurred(m.v || 'success'); else W.HapticFeedback.impactOccurred(m.v || 'light'); } catch (er) {} }

@@ -22,14 +22,26 @@
     'if(k==="withUserObject")return function(){return run(s,f);};' +
     'return function(){var a=Array.prototype.slice.call(arguments);rpc(String(k),a).then(function(r){if(s)s(r);},function(e){if(f)f(e);else console.error(e);});};}});}' +
     'window.google={script:{run:run(null,null),host:{close:function(){}}}};window.AKP_GH=1;})();<\/script>';
+  /* 23.12 (Роман): останню Головну тримаємо в памʼяті телефона (localStorage, до 24 год) — показуємо одразу, свіжу підставляємо,
+     щойно прийде. Замір етапів: AKP_GHT = {c: з памʼяті, j: мс до відповіді Google}. Вимикач: localStorage akp_ghc = '0'. */
+  var T0 = Date.now(), U = (q.match(/(?:^|&)u=([^&]*)/) || [])[1] || '', CK = 'akp_hh_' + U, shown = false;
+  function put(h, ght) {
+    var inj = SHIM + '<script>window.AKP_GHT=' + JSON.stringify(ght) + ';<\/script>';
+    h = h.indexOf('<head>') >= 0 ? h.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">' + inj) : inj + h;
+    document.open(); document.write(h); document.close();
+  }
+  try {
+    var c = localStorage.getItem('akp_ghc') !== '0' && JSON.parse(localStorage.getItem(CK) || 'null');
+    if (c && c.html && Date.now() - c.at < 86400000) { clearTimeout(timer); done = true; shown = true; put(c.html, { c: 1 }); }
+  } catch (e) {}
   fetch(EXEC + '?' + q + '&fmt=json').then(function (r) { return r.json(); }).then(function (j) {
-    if (done) return;
     var h = j && j.html;
     if (!h || (j.v && j.v > VER + 5)) throw new Error('no html');
+    try { localStorage.setItem(CK, JSON.stringify({ html: h, at: Date.now() })); } catch (e) {}
+    if (!shown && done) return; // уже пішли на звичайну сторінку Google
     clearTimeout(timer); done = true;
-    h = h.indexOf('<head>') >= 0 ? h.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">' + SHIM) : SHIM + h;
-    document.open(); document.write(h); document.close();
-  }).catch(fallback);
+    put(h, { c: 0, j: Date.now() - T0, re: shown ? 1 : 0 });
+  }).catch(function () { if (!shown) fallback(); });
 })();
 </script>
 </body></html>

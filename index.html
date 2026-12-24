@@ -110,6 +110,17 @@ function deskBar() {
   bz.onclick = function () { try { if (fs()) W.exitFullscreen(); else W.requestFullscreen(); } catch (e) {} setTimeout(lbl, 300); };
   try { W.onEvent('fullscreenChanged', lbl); } catch (e) {}
   lbl(); bar.style.display = 'flex'; document.body.classList.add('desk'); // вікно — під смугою з кнопками
+  // 24.12 (фото Моткіної, Telegram Desktop): кнопки налізли на заголовок вікна — CSS із max()/var() там не спрацював.
+  // Тепер верх вікна рахуємо самі: на 7 px нижче кнопок (не менше 44 px); нове вікно — те саме.
+  var fit = function () {
+    try {
+      var r = bar.getBoundingClientRect(); if (!r.height) return;
+      if (r.top < 2) bar.style.top = '7px';
+      var need = Math.max(44, Math.ceil(bar.getBoundingClientRect().bottom + 7)), fr = document.getElementById('f');
+      if (fr && fr.style.top !== need + 'px') { fr.style.top = need + 'px'; fr.style.height = (window.innerHeight - need) + 'px'; }
+    } catch (e) {}
+  };
+  fit(); setInterval(fit, 600); window.addEventListener('resize', function () { var fr = document.getElementById('f'); if (fr) fr.style.top = ''; fit(); });
 }
 function backSync() { try { if (W && W.BackButton) { if (cur === 'home') W.BackButton.hide(); else W.BackButton.show(); } } catch (e) {} }
 var SLOW = null, LAST = null;

@@ -32,7 +32,7 @@
   }
   try {
     var c = localStorage.getItem('akp_ghc') !== '0' && JSON.parse(localStorage.getItem(CK) || 'null');
-    if (c && c.html && Date.now() - c.at < 86400000) { clearTimeout(timer); done = true; shown = true; put(c.html, { c: 1 }); }
+    if (c && c.html && Date.now() - c.at < 86400000) { clearTimeout(timer); done = true; shown = true; put(c.html, { c: 1, at: c.at }); }
   } catch (e) {}
   fetch(EXEC + '?' + q + '&fmt=json').then(function (r) { return r.json(); }).then(function (j) {
     var h = j && j.html;
